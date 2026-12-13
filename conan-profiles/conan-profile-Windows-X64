@@ -20,6 +20,7 @@ openimageio/*:tools.build:cxxflags+=["/utf-8" ]
 libiconv/*:tools.build:cxxflags=!
 libiconv/*:tools.build:cflags=!
 oidn/*:tools.cmake.cmaketoolchain:generator=Ninja
+oidn/*:tools.cmake.cmaketoolchain:extra_variables={ 'OIDN_DEVICE_HIP_COMPILER':'{{ os.getenv("ROCM_PATH") | replace("\\", "/") }}/lib/llvm/bin/clang++.exe' }
 
 [options]
 openvdb/*:simd=AVX

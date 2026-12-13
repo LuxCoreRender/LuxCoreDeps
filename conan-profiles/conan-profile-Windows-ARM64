@@ -20,6 +20,7 @@ embree/*:tools.cmake.cmaketoolchain:user_toolchain+={{os.getenv("LUX_PROFILE_DIR
 libiconv/*:tools.build:cxxflags=!
 libiconv/*:tools.build:cflags=!
 oidn/*:tools.cmake.cmaketoolchain:generator=Ninja
+oidn/*:tools.cmake.cmaketoolchain:extra_variables={ 'OIDN_DEVICE_HIP_COMPILER':'{{ os.getenv("ROCM_PATH") | replace("\\", "/") }}/lib/llvm/bin/clang++.exe' }
 
 [options]
 embree/*:shared=True

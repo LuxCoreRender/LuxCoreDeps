@@ -100,6 +100,18 @@ else
 fi
 echo "::endgroup::"
 
+# 3bis. Re-export local (@luxcore/luxcore) recipes from the workspace: the
+# restored cache may hold older recipe revisions and the cache wins over
+# the mylocal remote. Re-exporting makes the workspace copy the latest revision.
+# (The --update="*@luxcore/luxcore" cap on the build commands is unchanged.)
+echo "::group::CIBW_BEFORE_BUILD: re-export local recipes"
+for r in oidn nvrtc imguifiledialog; do
+  dir=./conan-local-recipes/recipes/$r
+  awk '/^  "[^"]+": *$/ { v=$1; gsub(/"/, "", v); sub(/:$/, "", v) } /folder:/ { f=$2; gsub(/"/, "", f); print v, f }' "$dir/config.yml" \
+    | while read -r v f; do conan export "$dir/$f" --version="$v"; done
+done
+echo "::endgroup::"
+
 # 4. Install profiles
 echo "::group::CIBW_BEFORE_BUILD: Install profiles"
 conan create $WORKSPACE/conan-profiles \
