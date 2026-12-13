@@ -6,11 +6,10 @@
 version 2.10.**
 
 LuxCoreDeps is based on Conan dependency manager (https://conan.io/). It builds dependency
-sets for the following 5 platforms:
+sets for the following 4 platforms:
 - Linux
 - Windows x86_64
 - Windows ARM64
-- MacOS x86_64
 - MacOS ARM64
 
 ## How does it work?

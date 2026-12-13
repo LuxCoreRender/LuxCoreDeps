@@ -29,15 +29,11 @@ jobs:
   build-deps:
     name: Build dependencies ${{ matrix.os }}
     permissions: read-all
-    runs-on: ${{ matrix.os == 'macos-15-arm64' && 'macos-15' || matrix.os }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: False
       matrix:
-        # macos-15 has to be renamed into macos-15-arm64, otherwise, it will
-        # generate a name collision in the cache restoration keys with
-        # macos-15-intel.
-        #os: [ubuntu-latest, windows-2022, macos-15-intel, macos-15-arm64, windows-11-arm]
-        os: [ubuntu-latest, windows-2022, macos-15-intel, macos-15-arm64]
+        os: [ubuntu-latest, windows-2022, macos-15]
 
 
     env:
