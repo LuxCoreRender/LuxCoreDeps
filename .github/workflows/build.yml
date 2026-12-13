@@ -115,6 +115,11 @@ jobs:
                 core.exportVariable(key, value);
             }
 
+      - name: Install unzip (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: choco install unzip -y
+
       - name: Install ccache and retrieve cached files (All)
         # Use full length commit SHA, otherwise CodeQL complains...
         uses: hendrikmuhs/ccache-action@a1209f81afb8c005c13b4296c32e363431bffea5  # 1.2.17
