@@ -72,7 +72,6 @@ class OidnConan(ConanFile):
             hide_url=True,
         )
 
-
     def layout(self):
         cmake_layout(self)
 
@@ -100,6 +99,12 @@ class OidnConan(ConanFile):
         if self.settings.os == "Macos":
             tc.cache_variables["CMAKE_SKIP_RPATH"] = True
             tc.cache_variables["CMAKE_INSTALL_RPATH"] = "\\\\\${ORIGIN}/."
+        if self.settings.os == "Windows" and self.options.with_device_hip:
+            # ROCm 10 (TheRock) Windows tarballs keep clang++ in lib/llvm/bin, which
+            # OIDN's find_program (bin, llvm/bin) does not cover; set it explicitly.
+            rocm = os.environ.get("ROCM_PATH", "")
+            if rocm:
+                tc.cache_variables["OIDN_DEVICE_HIP_COMPILER"] = rocm.replace("\\", "/") + "/lib/llvm/bin/clang++.exe"
         tc.generate()
 
         deps = CMakeDeps(self)
