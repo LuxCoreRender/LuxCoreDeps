@@ -13,6 +13,7 @@ compiler.runtime_version={{ os.getenv("MSVC_RUNTIME_VERSION", "v143") }}
 [conf]
 tools.build:compiler_executables={"c": "clang-cl", "cpp": "clang-cl"}
 tools.cmake.cmaketoolchain:generator=Ninja
+oidn/*:tools.cmake.cmaketoolchain:extra_variables={ 'OIDN_DEVICE_HIP_COMPILER':'{{ os.getenv("ROCM_PATH") | replace("\\", "/") }}/lib/llvm/bin/clang++.exe' }
 embree/*:tools.cmake.cmaketoolchain:user_toolchain+={{os.getenv("LUX_PROFILE_DIR", profile_dir)}}/windows-vars-ARM64.cmake
 
 [options]

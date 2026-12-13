@@ -49,6 +49,11 @@ jobs:
       LUXDEPS_VERSION: ${{ inputs.luxdeps-version }}
       REBUILD_ALL: ${{ inputs.rebuild-all }}
       CACHE: ${{ inputs.rebuild-all && 'trashbin' || 'conan-cache' }}  # Cache for deps
+      # CUDA 12.9 redist line (Windows) — bump all three together from
+      # https://developer.download.nvidia.com/compute/cuda/redist/
+      CUDA_REDIST_NVCC: 12.9.86   # cuda_nvcc (tracks nvrtc 12.9.86)
+      CUDA_REDIST_CUDART: 12.9.79 # cuda_cudart (headers + cudart.lib)
+      CUDA_REDIST_CCCL: 12.9.27   # cuda_cccl (thrust/cub headers)
 
     steps:
 
@@ -212,6 +217,31 @@ jobs:
         with:
           version: '10.1.0'
           gfx: gfx1100
+
+      - name: Install CUDA toolkit 12.9 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = "C:\cuda"
+          $components = @{
+            "cuda_nvcc"   = "${{ env.CUDA_REDIST_NVCC }}"
+            "cuda_cudart" = "${{ env.CUDA_REDIST_CUDART }}"
+            "cuda_cccl"   = "${{ env.CUDA_REDIST_CCCL }}"
+          }
+          foreach ($c in $components.Keys) {
+            $v = $components[$c]
+            $zip = "${c}-windows-x86_64-$v-archive.zip"
+            Invoke-WebRequest -Uri "https://developer.download.nvidia.com/compute/cuda/redist/$c/windows-x86_64/$zip" -OutFile "$env:TEMP\$zip"
+            Expand-Archive -Path "$env:TEMP\$zip" -DestinationPath "$env:TEMP\cuda-redist" -Force
+            $inner = $zip -replace '\.zip$', ''
+            robocopy "$env:TEMP\cuda-redist\$inner" "$root" /E /IS /R:2 /W:1
+            if ($LASTEXITCODE -ge 8) { exit 1 }
+          }
+          $rootFwd = $root.Replace('\', '/')
+          "CUDAToolkit_ROOT=$rootFwd" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CUDA_PATH=$rootFwd" | Out-File -FilePath $env:GITHUB_ENV -Append
+          # robocopy exits 0-7 on success; pwsh -File would otherwise propagate it
+          exit 0
 
       - name: Check MacOS
         if: runner.os == 'macOS'
