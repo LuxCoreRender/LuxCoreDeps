@@ -19,6 +19,7 @@ embree/*:tools.cmake.cmaketoolchain:user_toolchain+={{os.getenv("LUX_PROFILE_DIR
 # Following deps are to be compiled with msys2/gcc: MSVC flags will not do
 libiconv/*:tools.build:cxxflags=!
 libiconv/*:tools.build:cflags=!
+oidn/*:tools.cmake.cmaketoolchain:generator=Ninja
 
 [options]
 embree/*:shared=True

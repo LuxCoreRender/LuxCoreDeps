@@ -143,6 +143,7 @@ conan graph info $WORKSPACE \
   --version=$LUXDEPS_VERSION \
   --remote=mycenter \
   --remote=mylocal \
+  --update="*@luxcore/luxcore" \
   --build=missing \
   --format=dot
 echo "::endgroup::"
@@ -177,6 +178,7 @@ if [[ "$RUNNER_OS" == "Windows" && "$RUNNER_ARCH" == "ARM64" ]]; then
     --version=$LUXDEPS_VERSION \
     --remote=mycenter \
     --remote=mylocal \
+    --update="*@luxcore/luxcore" \
     --build=missing \
     --build=!embree*
 else
@@ -187,6 +189,7 @@ else
     --version=$LUXDEPS_VERSION \
     --remote=mycenter \
     --remote=mylocal \
+    --update="*@luxcore/luxcore" \
     --build=missing
 
 fi
