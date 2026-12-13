@@ -119,6 +119,13 @@ class OidnConan(ConanFile):
             src=source_folder,
             dst=os.path.join(package_folder, "licenses"),
         )
+        # Conan's toolchain forces CMAKE_INSTALL_PREFIX to the package folder, so the
+        # device ExternalProjects install directly into it and never create their
+        # "preinstall" staging dir, which devices/cmake_install.cmake expects to exist.
+        for dev in ("cuda", "hip"):
+            dev_build = os.path.join(self.build_folder, "devices", dev)
+            if os.path.isdir(dev_build):
+                os.makedirs(os.path.join(dev_build, "preinstall"), exist_ok=True)
         cmake = CMake(self)
         cmake.install()
         rmdir(self, os.path.join(package_folder, "cmake"))

@@ -205,6 +205,14 @@ jobs:
         if: runner.os == 'Windows'
         run: git config --system core.longpaths true
 
+      - name: Install ROCm SDK (Windows)
+        if: runner.os == 'Windows'
+        # Use full length commit SHA, otherwise CodeQL complains...
+        uses: vhrabar/rocm-toolkit@bc8352dd636a5a6d32a15252a2130420da3a1265  # v1.2.1
+        with:
+          version: '10.1.0'
+          gfx: gfx1100
+
       - name: Check MacOS
         if: runner.os == 'macOS'
         shell: bash
@@ -325,6 +333,18 @@ jobs:
 
             ## Install ispc
             conda install conda-forge::ispc
+
+            ## Install ROCm (OIDN HIP device requires ROCm >= 6.4.2; auto-detected at /opt/rocm)
+            dnf install -y dnf-plugins-core
+            rpm --import https://repo.radeon.com/rocm/rocm.gpg.key
+            dnf config-manager --add-repo https://repo.radeon.com/rocm/el8/6.4.4/main
+            dnf install -y rocm-hip-sdk
+            export ROCM_PATH=/opt/rocm
+
+            ## Install CUDA toolkit (OIDN CUDA device requires CUDA >= 12.8 with nvcc)
+            dnf config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel8/x86_64/cuda-rhel8.repo
+            dnf install -y cuda-toolkit-12-9
+            export CUDAToolkit_ROOT=/usr/local/cuda
 
             # Build
             source ${{ env.WORKSPACE }}/run-conan.sh
