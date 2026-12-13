@@ -16,6 +16,7 @@ boost/*:without_locale=True
 minizip-ng/*:with_zlib=True
 minizip-ng/*:with_libcomp=False
 embree/*:shared=True
+onetbb/*:tbbproxy=False
 opensubdiv/*:with_metal=True
 
 [buildenv]
