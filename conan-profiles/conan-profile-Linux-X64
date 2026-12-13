@@ -12,6 +12,9 @@ compiler.cstd=gnu17
 [options]
 openvdb/*:simd=AVX
 minizip-ng/*:with_libcomp=False
+oidn/*:with_device_cuda=True
+oidn/*:with_device_hip=True
+oidn/*:with_device_sycl=False
 
 
 [conf]

@@ -17,6 +17,7 @@ minizip-ng/*:with_zlib=True
 minizip-ng/*:with_libcomp=False
 embree/*:shared=True
 opensubdiv/*:with_metal=True
+oidn/*:with_device_metal=True
 
 [buildenv]
 PKG_ARCH=armv8
