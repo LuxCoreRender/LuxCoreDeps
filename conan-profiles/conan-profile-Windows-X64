@@ -23,5 +23,8 @@ libiconv/*:tools.build:cflags=!
 [options]
 openvdb/*:simd=AVX
 embree/*:shared=True
+oidn/*:with_device_cuda=True
+oidn/*:with_device_hip=True
+oidn/*:with_device_sycl=False
 
 # vim: ft=conf
