@@ -20,7 +20,11 @@ openimageio/*:tools.build:cxxflags+=["/utf-8" ]
 libiconv/*:tools.build:cxxflags=!
 libiconv/*:tools.build:cflags=!
 oidn/*:tools.cmake.cmaketoolchain:generator=Ninja
-oidn/*:tools.cmake.cmaketoolchain:extra_variables={ 'OIDN_DEVICE_HIP_COMPILER':'{{ os.getenv("ROCM_PATH") | replace("\\", "/") }}/lib/llvm/bin/clang++.exe' }
+# Use the ROCm clang/clang++ (instead of cl) for OIDN on Windows: the HIP device
+# subproject cannot be compiled by cl. MSVC-only flags are cleared for oidn too.
+oidn/*:tools.build:compiler_executables={"c": "{{ os.getenv("ROCM_PATH")|replace("\\", "/") }}/lib/llvm/bin/clang-cl.exe", "cpp": "{{ os.getenv("ROCM_PATH")|replace("\\", "/") }}/lib/llvm/bin/clang-cl.exe"}
+oidn/*:tools.build:cxxflags=!
+oidn/*:tools.build:cflags=!
 
 [options]
 openvdb/*:simd=AVX
