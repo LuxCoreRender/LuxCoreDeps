@@ -30,6 +30,8 @@ OCIO_VERSION = "2.5.2"
 OIIO_VERSION = "3.1.14.0"
 OIDN_VERSION = "2.5.1"
 ONETBB_VERSION = "2023.0.0"  # Reminder: do the same in oidn
+OPENCL_HEADERS_VERSION = "2025.07.22"
+OPENCL_ICD_LOADER_VERSION = "2025.07.22"
 OPENEXR_VERSION = "3.4.13"
 OPENJPH_VERSION = "0.30.1"
 OPENSUBDIV_VERSION = "3.7.0"
@@ -93,6 +95,12 @@ class LuxCoreDeps(ConanFile):
             f"openexr/{OPENEXR_VERSION}",
             force=True,
         )
+        # OpenCL: Khronos headers + standard ICD loader (replaces vendored clew)
+        self.requires(
+            f"opencl-headers/{OPENCL_HEADERS_VERSION}",
+            transitive_headers=True,
+        )
+        self.requires(f"opencl-icd-loader/{OPENCL_ICD_LOADER_VERSION}")
         self.requires(
             f"imath/{IMATH_VERSION}",
             override=True,
