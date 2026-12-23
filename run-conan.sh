@@ -13,6 +13,18 @@ test -n "$LUXDEPS_VERSION" || die "LUXDEPS_VERSION not set"
 test -n "$RUNNER_OS" || die "RUNNER_OS not set"
 test -n "$RUNNER_ARCH" || die "RUNNER_ARCH not set"
 
+# CPU instruction set variant: "v3" (default, x86-64-v3) or "portable"
+# (x86-64-v2, Linux X64 only). An empty value means the default "v3".
+LUX_CPU_VARIANT="${LUX_CPU_VARIANT:-v3}"
+case "$LUX_CPU_VARIANT" in
+  v3|portable) ;;
+  *) die "Invalid LUX_CPU_VARIANT='${LUX_CPU_VARIANT}': allowed values are 'v3' (default) or 'portable'" ;;
+esac
+if [[ "$LUX_CPU_VARIANT" == "portable" && ( "$RUNNER_OS" != "Linux" || "$RUNNER_ARCH" != "X64" ) ]]; then
+  die "LUX_CPU_VARIANT=portable is only supported on Linux X64 (got ${RUNNER_OS}-${RUNNER_ARCH})"
+fi
+export LUX_CPU_VARIANT
+
 CONAN_PROFILE=conan-profile-${RUNNER_OS}-${RUNNER_ARCH}
 CLANG_PROFILE_ARM64=$WORKSPACE/conan-profiles/conan-profile-Windows-ARM64-clang
 
