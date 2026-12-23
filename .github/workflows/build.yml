@@ -24,6 +24,11 @@ on:
         required: False
         type: string
         default: 'Release'
+      cpu-variant:
+        description: 'CPU instruction set variant for Linux X64: v3 (default) or portable (x86-64-v2)'
+        required: False
+        type: string
+        default: 'v3'
 
 jobs:
   build-deps:
@@ -34,11 +39,18 @@ jobs:
       fail-fast: False
       matrix:
         os: [ubuntu-latest, windows-2022, macos-15]
+        cpu-variant: ${{ fromJSON(inputs.cpu-variant == 'portable' && '["v3", "portable"]' || '["v3"]') }}
+        exclude:
+          - os: windows-2022
+            cpu-variant: portable
+          - os: macos-15
+            cpu-variant: portable
 
 
     env:
       BUILD_TYPE: ${{ inputs.build-type || 'Release' }}
       DEPS_BUILD_TYPE: ${{ inputs.build-type || 'Release' }}
+      LUX_CPU_VARIANT: ${{ matrix.cpu-variant }}
       # SANITIZE: true # uncomment to sanitize
       CXX_VERSION: 20
       GCC_VERSION: 14
@@ -48,7 +60,10 @@ jobs:
       CONAN_LOG_LEVEL: ${{ vars.conan_log_level }}  # To be set by caller (act)
       LUXDEPS_VERSION: ${{ inputs.luxdeps-version }}
       REBUILD_ALL: ${{ inputs.rebuild-all }}
-      CACHE: ${{ inputs.rebuild-all && 'trashbin' || 'conan-cache' }}  # Cache for deps
+      # Keep conan/ccache separate per CPU variant, because Conan package_id
+      # does not account for -march from tools.build:cxxflags.
+      CONAN_CACHE_DIR: ${{ matrix.cpu-variant == 'portable' && 'conan-cache-portable' || 'conan-cache' }}
+      CACHE: ${{ inputs.rebuild-all && 'trashbin' || (matrix.cpu-variant == 'portable' && 'conan-cache-portable' || 'conan-cache') }}  # Cache for deps
       # CUDA 12.9 redist line (Windows) — bump all three together from
       # https://developer.download.nvidia.com/compute/cuda/redist/
       CUDA_REDIST_NVCC: 12.9.86   # cuda_nvcc (tracks nvrtc 12.9.86)
@@ -131,8 +146,8 @@ jobs:
         with:
           create-symlink: false
           variant: ${{ env.cache-variant }}
-          key: ${{ matrix.os }}-${{ github.run_id }}  # Action will prepend 'ccache-'
-          restore-keys: ${{ matrix.os }}-
+          key: ${{ matrix.os }}-${{ matrix.cpu-variant }}-${{ github.run_id }}  # Action will prepend 'ccache-'
+          restore-keys: ${{ matrix.os }}-${{ matrix.cpu-variant }}-
           max-size: 5G
           verbose: 1
 
@@ -144,9 +159,9 @@ jobs:
         shell: bash
         run: |
             if [[ "$RUNNER_OS" == "Windows" ]]; then
-              CONANCACHE=${{ env.WORKSPACE }}/conan-cache
+              CONANCACHE=${{ env.WORKSPACE }}/${{ env.CONAN_CACHE_DIR }}
             else
-              CONANCACHE=${{ github.workspace}}/conan-cache
+              CONANCACHE=${{ github.workspace}}/${{ env.CONAN_CACHE_DIR }}
             fi
             mkdir -p $CONANCACHE
             echo "CONANCACHE=${CONANCACHE}" >> $GITHUB_ENV
@@ -156,8 +171,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.CACHE }}
-          key: deps-${{ matrix.os }}-${{ github.run_id }}
-          restore-keys: deps-${{ matrix.os }}-
+          key: deps-${{ matrix.os }}-${{ matrix.cpu-variant }}-${{ github.run_id }}
+          restore-keys: deps-${{ matrix.os }}-${{ matrix.cpu-variant }}-
 
       #***********************************#
       #           Build tools             #
@@ -291,6 +306,7 @@ jobs:
             export RUNNER_ARCH=${{ runner.arch }}
             export CONAN_LOG_LEVEL=${{ env.CONAN_LOG_LEVEL }}
             export LUXDEPS_VERSION=${{ env.LUXDEPS_VERSION }}
+            export LUX_CPU_VARIANT=${{ matrix.cpu-variant }}
             export CMAKE_POLICY_VERSION_MINIMUM=3.5
             export CI=1
 
@@ -472,8 +488,8 @@ jobs:
         id: cache-deps-save
         uses: actions/cache/save@v4
         with:
-          path: conan-cache
-          key: deps-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ env.CONAN_CACHE_DIR }}
+          key: deps-${{ matrix.os }}-${{ matrix.cpu-variant }}-${{ github.run_id }}
 
       # For debugging
       #- name: Setup tmate session (debug)
@@ -486,8 +502,9 @@ jobs:
         with:
           # ARM64 runners (macos-15) get an arch suffix, matching the asset
           # names LuxCore's deps.py requests (e.g. luxcore-deps-macos-15-arm64)
-          name: luxcore-deps-${{ matrix.os }}${{ runner.arch == 'ARM64' && '-arm64' || '' }}
-          path: conan-cache
+          # Portable builds are Linux X64 only and get a -portable suffix.
+          name: luxcore-deps-${{ matrix.os }}${{ runner.arch == 'ARM64' && '-arm64' || '' }}${{ matrix.cpu-variant == 'portable' && '-portable' || '' }}
+          path: ${{ env.CONAN_CACHE_DIR }}
           compression-level: 0  # Already a zip...
 
       - name: Output artifact ID

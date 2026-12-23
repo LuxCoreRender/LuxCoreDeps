@@ -22,6 +22,14 @@ on:
         required: True
         type: boolean
         default: False
+      cpu-variant:
+        description: "CPU instruction set variant (portable adds Linux X86_64 x86-64-v2 deps)"
+        required: True
+        type: choice
+        options:
+          - v3
+          - portable
+        default: v3
 
 permissions:
   contents: read
@@ -64,6 +72,7 @@ jobs:
     with:
       luxdeps-version: ${{ inputs.release-version }}
       rebuild-all: ${{ inputs.rebuild-all }}
+      cpu-variant: ${{ inputs.cpu-variant }}
 
   create-release:
     name: 'Create release'
