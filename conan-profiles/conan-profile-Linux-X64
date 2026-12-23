@@ -1,3 +1,7 @@
+{% set cpu_variant = os.getenv("LUX_CPU_VARIANT", "v3") or "v3" -%}
+{% if cpu_variant not in ["v3", "portable"] -%}
+Invalid LUX_CPU_VARIANT='{{ cpu_variant }}': allowed values are 'v3' (default) or 'portable'
+{% else -%}
 include(conan-profile-common)
 
 [settings]
@@ -10,7 +14,11 @@ compiler.libcxx=libstdc++11
 compiler.cstd=gnu17
 
 [options]
+{% if cpu_variant == "portable" -%}
+openvdb/*:simd=SSE42
+{% else -%}
 openvdb/*:simd=AVX
+{% endif -%}
 minizip-ng/*:with_libcomp=False
 oidn/*:with_device_cuda=True
 oidn/*:with_device_hip=True
@@ -18,8 +26,13 @@ oidn/*:with_device_sycl=False
 
 
 [conf]
+{% if cpu_variant == "portable" -%}
+tools.build:cflags+=["-march=x86-64-v2", "-Wno-error"]
+tools.build:cxxflags+=["-march=x86-64-v2", "-Wno-error"]
+{% else -%}
 tools.build:cflags+=["-march=x86-64-v3", "-Wno-error"]
 tools.build:cxxflags+=["-march=x86-64-v3", "-Wno-error"]
+{% endif -%}
 tools.build:cxxflags+=["-std=c++{{ os.getenv("CXX_VERSION") }}"]
 tools.build:cflags+=["-std=gnu17"]
 tools.gnu:extra_configure_args+=["--disable-silent-rules"]
@@ -49,5 +62,7 @@ libultrahdr/*:tools.build:cxxflags+=["-include cstdint"]
 onetbb/*:tools.build:cxxflags+=["-Wl,-Bsymbolic", "-Wl,-Bsymbolic-functions"]
 
 libultrahdr/*:tools.build:cxxflags+=["-include cstdint"]
+
+{% endif -%}
 
 # vim: ft=conf
