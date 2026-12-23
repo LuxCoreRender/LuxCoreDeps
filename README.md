@@ -50,6 +50,37 @@ flowchart LR
   Deps --> Core
 ```
 
+### CPU instruction set variants
+
+Linux x86_64 dependencies are available in two variants:
+
+- `v3` (default): compiled with `-march=x86-64-v3` (AVX2, FMA, BMI1, BMI2;
+  Haswell, 2013 and newer). This is the default and gives the best performance.
+- `portable`: compiled with `-march=x86-64-v2` (SSE4.2/POPCNT, without
+  AVX/AVX2/BMI/FMA) and with OpenVDB `simd=SSE42`. Use it for older CPUs such
+  as Intel Ivy Bridge (e.g. Xeon E3-1280 V2), which would otherwise crash with
+  `Illegal instruction` (SIGILL).
+
+The variant is selected with the `LUX_CPU_VARIANT` environment variable
+(`v3` or `portable`; unset or empty means `v3`). Any other value is rejected.
+For the GitHub Actions workflows (`build.yml`, `release.yml`), use the
+`cpu-variant` input: the default `v3` keeps the existing jobs, while
+`portable` adds a Linux X86_64 portable build.
+
+| Variant | Build artifact / release asset |
+|---|---|
+| `v3` (default) | `luxcore-deps-ubuntu-latest.zip` |
+| `portable` | `luxcore-deps-ubuntu-latest-portable.zip` |
+
+The portable variant requires rebuilding the dependencies themselves, not only
+LuxCore: `-march` affects all Conan-built libraries (TBB, Embree, OpenVDB,
+OIDN, OpenImageIO, ...). Conan and ccache caches are kept separate between
+`v3` and `portable` so `v3` binaries can never leak into a portable build.
+On modern CPUs the portable build is slower because AVX2/FMA/BMI instructions
+are not used; this is an intentional compatibility trade-off. Portable is
+currently supported on Linux x86_64 only (Windows and macOS builds remain
+`v3`). Python wheels are not affected and keep their current baseline.
+
 
 
 ## Building & Publishing LuxCore Dependencies
